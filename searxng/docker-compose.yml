@@ -1,6 +1,6 @@
 services:
   searxng:
-    image: docker.io/searxng/searxng:2026.10.19-81371861f
+    image: docker.io/searxng/searxng:2026.11.21-c6ee3e9fd
     container_name: searxng
     restart: unless-stopped
     volumes:
