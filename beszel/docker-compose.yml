@@ -6,7 +6,7 @@ services:
     ports:
       - "127.0.0.1:8090:8090"
     volumes:
-      - /home/mg0050/git/playground/beszel/beszel_data:/beszel_data
+      - /srv/docker/beszel/beszel_data:/beszel_data
     networks:
       - caddy_net
     healthcheck:
