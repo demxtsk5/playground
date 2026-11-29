@@ -11,7 +11,7 @@ services:
       start_period: 10s
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - dozzle_data:/data
+      - /srv/docker/dozzle/data:/data
     networks:
       - caddy_net
 
