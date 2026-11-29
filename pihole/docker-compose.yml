@@ -14,7 +14,7 @@ services:
       FTLCONF_dns_hosts: "192.168.178.140 portainer.lan;192.168.178.140 pihole.lan;192.168.178.140 searx.lan;192.168.178.140 dozzle.lan;192.168.178.140 kuma.lan;192.168.178.140 beszel.lan"
     volumes:
       - /srv/docker/pihole/etc-pihole:/etc/pihole
-      - /srv/docker/pihole/etc-dnsmasq.d:/etc/dnsmasq.dv
+      - /srv/docker/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
     restart: unless-stopped
     networks:
       - caddy_net
