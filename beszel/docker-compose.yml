@@ -25,7 +25,8 @@ services:
       - ./beszel_agent_data:/var/lib/beszel-agent
     environment:
       LISTEN: 45876
-      KEY: "${KEY}"
+      #KEY: "${KEY}"
+      KEY: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPl22pgxBD3x8pUY94CjOveyOZ52qr3vtmfwn/c744UG"
       TOKEN: "45d17232-1308-4dfd-ada1-e5fccc2c0f33"
       HUB_URL: "http://127.0.0.1:8090"
 
