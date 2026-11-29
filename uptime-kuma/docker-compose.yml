@@ -6,7 +6,7 @@ services:
     dns:
       - 192.168.178.140
     volumes:
-      - uptime-kuma-data:/app/data
+      - /srv/docker/uptime-kuma/data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - caddy_net
