@@ -3,6 +3,8 @@ services:
     image: louislam/uptime-kuma:2-slim
     container_name: uptime-kuma
     restart: unless-stopped
+    dns:
+      - 192.168.178.140
     volumes:
       - uptime-kuma-data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -15,4 +17,3 @@ volumes:
 networks:
   caddy_net:
     external: true
-
