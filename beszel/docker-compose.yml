@@ -26,7 +26,7 @@ services:
     environment:
       LISTEN: 45876
       KEY: "${KEY}"
-      TOKEN: "266-d630ab39dbc-36cb-99ec6a132"
+      TOKEN: "45d17232-1308-4dfd-ada1-e5fccc2c0f33"
       HUB_URL: "http://127.0.0.1:8090"
 
 networks:
