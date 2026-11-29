@@ -8,9 +8,10 @@ services:
       - "443:443"
       - "443:443/udp"
     volumes:
-      - /home/mg0050/git/playground/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - /home/mg0050/git/playground/caddy/caddy_data:/data
-      - /home/mg0050/git/playground/caddy/caddy_config:/config
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro  # <-- ./Caddyfile ist super, weil die Datei direkt im Git liegt!
+      - /srv/docker/caddy/data:/data
+      - /srv/docker/caddy/config:/config
+
     networks:
       - caddy_net
     healthcheck:
