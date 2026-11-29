@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./config:/etc/searxng
-      - ./data:/var/cache/searxng
+      - /srv/docker/searxng/data:/var/cache/searxng
     networks:
       - caddy_net
     healthcheck:
