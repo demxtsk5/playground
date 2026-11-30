@@ -112,6 +112,17 @@
             path: "{{ mas_bin }}"
           register: mas_stat
 
+        - name: Installierte Pakete finden
+          ansible.builtin.command:
+            argv:
+              - "{{ mas_bin }}"
+              - "list"
+          register: mas_list
+
+        - name: Installierte Pakete ausgeben
+          ansible.builtin.debug:
+            var: mas_list.stdout_lines
+
         - name: Veraltete Mac App Store Apps prüfen
           ansible.builtin.command:
             argv:
