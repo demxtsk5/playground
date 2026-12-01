@@ -1,0 +1,82 @@
+---
+- name: Homelab Backup vom Raspberry Pi in iCloud Drive sichern
+  hosts: all
+  vars:
+    backup_timestamp: "{{ ansible_date_time.date }}_{{ ansible_date_time.hour }}-{{ ansible_date_time.minute }}"
+    remote_tmp_archive: "/tmp/homelab_docker_{{ backup_timestamp }}.tar.gz"
+    local_icloud_dir: "{{ lookup('env', 'HOME') }}/Library/Mobile Documents/com~apple~CloudDocs/Backups/Homelab"
+    keep_days: 14
+
+  tasks:
+    - name: Zielordner in iCloud Drive auf dem Mac anlegen
+      ansible.builtin.file:
+        path: "{{ local_icloud_dir }}"
+        state: directory
+        mode: "0755"
+      delegate_to: localhost
+
+    - name: Laufende Docker-Container ermitteln
+      ansible.builtin.command:
+        cmd: docker ps --format '{{ "{{.Names}}" }}'
+      register: docker_ps_raw
+      changed_when: false
+
+    - name: Zu pausierende Container filtern
+      ansible.builtin.set_fact:
+        target_containers: "{{ docker_ps_raw.stdout_lines | reject('in', ['portainer', 'autoheal']) | list }}"
+
+    - name: Container für konsistentes Datenbank-Backup kurz stoppen und Archiv erstellen
+      block:
+        - name: Container stoppen
+          ansible.builtin.command:
+            argv: "{{ ['docker', 'stop'] + target_containers }}"
+          become: true
+          changed_when: true
+          when: target_containers | length > 0
+
+        - name: Verzeichnis /srv/docker als tar.gz packen
+          ansible.builtin.command:
+            argv:
+              - tar
+              - -czpf
+              - "{{ remote_tmp_archive }}"
+              - -C
+              - /srv
+              - docker
+          become: true
+          changed_when: true
+
+      always:
+        - name: Container sofort wieder starten
+          ansible.builtin.command:
+            argv: "{{ ['docker', 'start'] + target_containers }}"
+          become: true
+          changed_when: true
+          when: target_containers | length > 0
+
+    - name: Backup-Archiv vom Raspberry Pi in den iCloud-Ordner laden
+      ansible.builtin.fetch:
+        src: "{{ remote_tmp_archive }}"
+        dest: "{{ local_icloud_dir }}/"
+        flat: true
+
+    - name: Temporäres Archiv auf dem Raspberry Pi wieder löschen
+      ansible.builtin.file:
+        path: "{{ remote_tmp_archive }}"
+        state: absent
+      become: true
+
+    - name: Alte Backups in iCloud Drive suchen älter als {{ keep_days }}
+      ansible.builtin.find:
+        paths: "{{ local_icloud_dir }}"
+        patterns: "homelab_docker_*.tar.gz"
+        age: "{{ keep_days }}d"
+      register: old_backups
+      delegate_to: localhost
+
+    - name: Alte Backup-Dateien entfernen
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ old_backups.files }}"
+      delegate_to: localhost
