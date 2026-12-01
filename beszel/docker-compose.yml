@@ -28,6 +28,11 @@ services:
       KEY: "${BESZEL_KEY}"
       TOKEN: "${BESZEL_TOKEN}"
       HUB_URL: "http://127.0.0.1:8090"
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
 
 networks:
   caddy_net:
