@@ -25,8 +25,8 @@ services:
       - /home/mg0050/git/playground/beszel/beszel_agent_data:/var/lib/beszel-agent
     environment:
       LISTEN: 45876
-      KEY: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPKZ2+xE5BYfBYHwM04mxZHre/Cd2VNVs1Lj4CAvmTsC"
-      TOKEN: "266-d630ab39dbc-36cb-99ec6a132"
+      KEY: "${BESZEL_KEY}"
+      TOKEN: "${BESZEL_TOKEN}"
       HUB_URL: "http://127.0.0.1:8090"
 
 networks:
