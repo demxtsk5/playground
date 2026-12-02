@@ -64,6 +64,11 @@ portainer.mg0050.duckdns.org {
 	}
 	respond @blocked "Access Denied" 403
 
+    log {
+		output stdout
+		format console
+	}	
+
 	reverse_proxy https://portainer:9443 {
 		transport http {
 			tls_insecure_skip_verify
