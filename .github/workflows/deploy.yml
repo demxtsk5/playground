@@ -1,14 +1,25 @@
+# Name des Workflows (erscheint so im Reiter "Actions" auf GitHub)
 name: Portainer Selective Deploy
 
+# Wann soll dieser Automatismus starten?
 on:
   push:
     branches:
-      - main
+      - main # Nur wenn Änderungen auf den Haupt-Branch "main" gepusht werden
+
+# Zwingt ältere GitHub-Bausteine dazu, direkt die moderne Node.js-24-Umgebung zu nutzen
+# (verhindert die gelbe Warnmeldung im Actions-Log)
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  # 1. Prüft, in welchem der 6 Ordner sich etwas geändert hat
+  # =========================================================================
+  # JOB 1: DETEKTIV-ARBEIT (Prüft, in welchem Ordner etwas geändert wurde)
+  # =========================================================================
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # Startet einen kleinen, kostenlosen Linux-Server bei GitHub
+    
+    # Hier werden die Ergebnisse ("true" oder "false") für die nächsten Jobs gespeichert
     outputs:
       autoheal: ${{ steps.filter.outputs.autoheal }}
       beszel: ${{ steps.filter.outputs.beszel }}
@@ -16,32 +27,40 @@ jobs:
       pihole: ${{ steps.filter.outputs.pihole }}
       searxng: ${{ steps.filter.outputs.searxng }}
       uptime-kuma: ${{ steps.filter.outputs.uptime-kuma }}
+      
     steps:
+      # Schritt 1a: Lädt den aktuellen Stand deines Repositories auf den GitHub-Server
       - uses: actions/checkout@v4
+      
+      # Schritt 1b: Vergleicht den neuen Commit mit dem alten Stand und prüft die Ordner
       - uses: dorny/paths-filter@v3
         id: filter
         with:
           filters: |
             autoheal:
-              - 'autoheal/**'
+              - 'autoheal/**'       # Reagiert auf jede Datei im Ordner autoheal/
             beszel:
-              - 'beszel/**'
+              - 'beszel/**'         # Reagiert auf jede Datei im Ordner beszel/
             dozzle:
-              - 'dozzle/**'
+              - 'dozzle/**'         # Reagiert auf jede Datei im Ordner dozzle/
             pihole:
-              - 'pihole/**'
+              - 'pihole/**'         # Reagiert auf jede Datei im Ordner pihole/
             searxng:
-              - 'searxng/**'
+              - 'searxng/**'       # Reagiert auf jede Datei im Ordner searxng/
             uptime-kuma:
-              - 'uptime-kuma/**'
+              - 'uptime-kuma/**'   # Reagiert auf jede Datei im Ordner uptime-kuma/
 
-  # 2. Löst nur den jeweiligen Portainer-Webhook aus
+  # =========================================================================
+  # JOB 2 bis 7: GEZIELTE UPDATES (Laufen nur an, wenn ihr Ordner "true" ist)
+  # =========================================================================
+  
   deploy-autoheal:
-    needs: changes
-    if: ${{ needs.changes.outputs.autoheal == 'true' }}
+    needs: changes # Wartet, bis Job 1 ("changes") fertig ist
+    if: ${{ needs.changes.outputs.autoheal == 'true' }} # Bedingung: Nur ausführen, wenn autoheal geändert wurde!
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Autoheal Webhook
+        # Ruft die geheime Portainer-URL per POST-Befehl auf. "-f" meldet Fehler sofort an GitHub.
         run: curl -f -X POST "${{ secrets.WEBHOOK_AUTOHEAL }}"
 
   deploy-beszel:
