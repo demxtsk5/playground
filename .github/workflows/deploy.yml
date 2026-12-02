@@ -1,0 +1,85 @@
+name: Portainer Selective Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  # 1. Prüft, in welchem der 6 Ordner sich etwas geändert hat
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      autoheal: ${{ steps.filter.outputs.autoheal }}
+      beszel: ${{ steps.filter.outputs.beszel }}
+      dozzle: ${{ steps.filter.outputs.dozzle }}
+      pihole: ${{ steps.filter.outputs.pihole }}
+      searxng: ${{ steps.filter.outputs.searxng }}
+      uptime-kuma: ${{ steps.filter.outputs.uptime-kuma }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            autoheal:
+              - 'autoheal/**'
+            beszel:
+              - 'beszel/**'
+            dozzle:
+              - 'dozzle/**'
+            pihole:
+              - 'pihole/**'
+            searxng:
+              - 'searxng/**'
+            uptime-kuma:
+              - 'uptime-kuma/**'
+
+  # 2. Löst nur den jeweiligen Portainer-Webhook aus
+  deploy-autoheal:
+    needs: changes
+    if: ${{ needs.changes.outputs.autoheal == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Autoheal Webhook
+        run: curl -f -X POST "${{ secrets.WEBHOOK_AUTOHEAL }}"
+
+  deploy-beszel:
+    needs: changes
+    if: ${{ needs.changes.outputs.beszel == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Beszel Webhook
+        run: curl -f -X POST "${{ secrets.WEBHOOK_BESZEL }}"
+
+  deploy-dozzle:
+    needs: changes
+    if: ${{ needs.changes.outputs.dozzle == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Dozzle Webhook
+        run: curl -f -X POST "${{ secrets.WEBHOOK_DOZZLE }}"
+
+  deploy-pihole:
+    needs: changes
+    if: ${{ needs.changes.outputs.pihole == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Pi-hole Webhook
+        run: curl -f -X POST "${{ secrets.WEBHOOK_PIHOLE }}"
+
+  deploy-searxng:
+    needs: changes
+    if: ${{ needs.changes.outputs.searxng == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger SearXNG Webhook
+        run: curl -f -X POST "${{ secrets.WEBHOOK_SEARXNG }}"
+
+  deploy-uptime-kuma:
+    needs: changes
+    if: ${{ needs.changes.outputs.uptime-kuma == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Uptime Kuma Webhook
+        run: curl -f -X POST "${{ secrets.WEBHOOK_UPTIME_KUMA }}"
