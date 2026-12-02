@@ -18,3 +18,5 @@ services:
 networks:
   caddy_net:
     external: true
+
+# Test selektives Deployment
