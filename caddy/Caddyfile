@@ -6,6 +6,11 @@
     respond /health "OK" 200
 }
 
+n8n.lan {
+	tls internal
+    reverse_proxy n8n:5678
+}
+
 searx.lan {
 	tls internal
 	reverse_proxy searxng:8080
@@ -47,6 +52,10 @@ portainer.lan {
 
 dozzle.mg0050.duckdns.org {
 	reverse_proxy dozzle:8080
+}
+
+n8n.mg0050.duckdns.org {
+    reverse_proxy n8n:5678
 }
 
 kuma.mg0050.duckdns.org {
