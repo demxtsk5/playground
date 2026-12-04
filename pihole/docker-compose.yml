@@ -11,7 +11,7 @@ services:
       FTLCONF_dns_listeningMode: "all"
       FTLCONF_webserver_api_password: "${WEBPASSWORD}"
       FTLCONF_dns_upstreams: 8.8.8.8;8.8.4.4
-      FTLCONF_dns_hosts: "192.168.178.140 portainer.lan;192.168.178.140 pihole.lan;192.168.178.140 searx.lan;192.168.178.140 dozzle.lan;192.168.178.140 kuma.lan;192.168.178.140 beszel.lan"
+      FTLCONF_dns_hosts: "192.168.178.140 portainer.lan;192.168.178.140 pihole.lan;192.168.178.140 searx.lan;192.168.178.140 dozzle.lan;192.168.178.140 kuma.lan;192.168.178.140 beszel.lan;192.168.178.140 n8n.lan"
     volumes:
       - /srv/docker/pihole/etc-pihole:/etc/pihole
       - /srv/docker/pihole/etc-dnsmasq.d:/etc/dnsmasq.d
@@ -22,5 +22,3 @@ services:
 networks:
   caddy_net:
     external: true
-
-# Test selektives Deployment
