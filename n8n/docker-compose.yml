@@ -4,9 +4,9 @@ services:
     container_name: n8n
     restart: unless-stopped
     environment:
-      - N8N_HOST=n8n.deinedomain.de
+      - N8N_HOST=n8n.mg0050.duckdns.org
       - N8N_PROTOCOL=https
-      - N8N_WEBHOOK_URL=https://deinedomain.de
+      - N8N_WEBHOOK_URL=https://n8n.mg0050.duckdns.org
       - N8N_PROXY_HOPS=1
       - GENERIC_TIMEZONE=Europe/Berlin
     volumes:
