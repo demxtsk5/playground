@@ -3,8 +3,6 @@ services:
     image: n8nio/n8n:latest
     container_name: n8n
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:5678:5678"
     environment:
       - N8N_HOST=n8n.deinedomain.de
       - N8N_PROTOCOL=https
@@ -13,3 +11,9 @@ services:
       - GENERIC_TIMEZONE=Europe/Berlin
     volumes:
       - /srv/docker/n8n_data:/home/node/.n8n
+    networks:
+      - caddy_net
+
+networks:
+  caddy_net:
+    external: true
