@@ -27,6 +27,7 @@ jobs:
       pihole: ${{ steps.filter.outputs.pihole }}
       searxng: ${{ steps.filter.outputs.searxng }}
       uptime-kuma: ${{ steps.filter.outputs.uptime-kuma }}
+      n8n: ${{ steps.filter.outputs.n8n }}
       
     steps:
       # Schritt 1a: Lädt den aktuellen Stand deines Repositories auf den GitHub-Server
@@ -49,6 +50,8 @@ jobs:
               - 'searxng/**'       # Reagiert auf jede Datei im Ordner searxng/
             uptime-kuma:
               - 'uptime-kuma/**'   # Reagiert auf jede Datei im Ordner uptime-kuma/
+            n8n:
+              - 'n8n/**'
 
   # =========================================================================
   # JOB 2 bis 7: GEZIELTE UPDATES (Laufen nur an, wenn ihr Ordner "true" ist)
@@ -102,3 +105,11 @@ jobs:
     steps:
       - name: Trigger Uptime Kuma Webhook
         run: curl -f -X POST "${{ secrets.WEBHOOK_UPTIME_KUMA }}"
+
+  deploy-n8n:
+    needs: changes
+    if: ${{ needs.changes.outputs.n8n == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger n8n Webhook
+        run: curl -f -X POST "${{ secrets.WEBHOOK_N8N }}"
