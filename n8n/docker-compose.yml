@@ -13,12 +13,6 @@ services:
       - N8N_ENCRYPTION_KEY="${N8N_KEY}"
     volumes:
       - /srv/docker/n8n_data:/home/node/.n8n
-    healthcheck:
-      test: ["CMD-SHELL", "wget --spider -q http://127.0.0 || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
     networks:
       - caddy_net
 
