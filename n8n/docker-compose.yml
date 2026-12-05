@@ -1,3 +1,4 @@
+---
 services:
   n8n:
     image: n8nio/n8n:3.4.4
@@ -10,7 +11,10 @@ services:
       - N8N_PROXY_HOPS=1
       - GENERIC_TIMEZONE=Europe/Berlin
       - NODE_OPTIONS=--dns-result-order=ipv4first
-      - N8N_ENCRYPTION_KEY="${N8N_KEY}"
+      - N8N_ENCRYPTION_KEY=${N8N_KEY}
+      - N8N_RUNNERS_MODE=external
+      - N8N_RUNNERS_BROKER_LISTEN_ADDRESS=0.0.0.0
+      - N8N_RUNNERS_AUTH_TOKEN=${N8N_RUNNER_TOKEN}
     volumes:
       - /srv/docker/n8n_data:/home/node/.n8n
     networks:
@@ -22,12 +26,12 @@ services:
     restart: unless-stopped
     environment:
       - N8N_RUNNERS_TASK_BROKER_URI=http://n8n:5679
-      - N8N_RUNNERS_AUTH_TOKEN="${N8N_RUNNER_TOKEN}"
+      - N8N_RUNNERS_AUTH_TOKEN=${N8N_RUNNER_TOKEN}
       - N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT=15
     depends_on:
       - n8n
     networks:
-      - caddy_net  
+      - caddy_net
 
 networks:
   caddy_net:
