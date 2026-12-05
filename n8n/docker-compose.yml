@@ -17,6 +17,12 @@ services:
       - N8N_RUNNERS_AUTH_TOKEN=${N8N_RUNNER_TOKEN}
     volumes:
       - /srv/docker/n8n_data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5678/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s  
     networks:
       - caddy_net
 
