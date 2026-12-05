@@ -22,6 +22,19 @@ services:
     networks:
       - caddy_net
 
+  task-runners:
+    image: n8nio/runners:3.4.4
+    container_name: n8n-runners
+    restart: unless-stopped
+    environment:
+      - N8N_RUNNERS_TASK_BROKER_URI=http://n8n:5679
+      - N8N_RUNNERS_AUTH_TOKEN=dein-geheimes-passwort-hier
+      - N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT=15
+    depends_on:
+      - n8n
+    networks:
+      - caddy_net  
+
 networks:
   caddy_net:
     external: true
