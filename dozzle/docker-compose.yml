@@ -16,7 +16,7 @@ services:
       - caddy_net
 
   lynis-report:
-    image: alpine:latest
+    image: alpine:3.25.0
     container_name: lynis-report
     restart: unless-stopped
     volumes:
