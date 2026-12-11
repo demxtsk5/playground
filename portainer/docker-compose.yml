@@ -4,7 +4,7 @@ volumes:
 
 services:
   portainer:
-    image: portainer/portainer-ee:2.45.4
+    image: portainer/portainer-ee:2.45.5
     container_name: portainer
     volumes:
       - /srv/docker/portainer/data:/data
