@@ -1,24 +1,25 @@
 ---
-- name: macOS-Wartung und Updates durchführen
+- name: Wartung und Updates für macOS durchführen
   hosts: localhost
   connection: local
   gather_facts: true
 
+  vars:
+    allowed_hosts:
+      - "L00026E"
+      - "HIER-ZWEITEN-HOSTNAME-EINTRAGEN"
+    brew_prefix: "{{ ansible_facts['user_dir'] }}/b"
+    brew_bin: "{{ brew_prefix }}/bin/brew"
+    mas_bin: "{{ brew_prefix }}/bin/mas"
+    msupdate_bin: "/Library/Application Support/Microsoft/MAU2.0/Microsoft AutoUpdate.app/Contents/MacOS/msupdate"
+    askpass_script: "{{ ansible_facts['user_dir'] }}/.local/bin/macos-askpass.sh"
+
   tasks:
-    - name: Homebrew Update und Upgrade ausführen
+    - name: Askpass-Skript für Administrator-Abfragen bereitstellen
       tags:
         - brew
-      when: ansible_facts['hostname'] in ["L00026E", "HIER-ZWEITEN-HOSTNAME-EINTRAGEN"]
-      vars:
-        brew_prefix: "{{ ansible_facts['user_dir'] }}/b"
-        brew_bin: "{{ brew_prefix }}/bin/brew"
-        askpass_script: "{{ ansible_facts['user_dir'] }}/.local/bin/macos-askpass.sh"
-      environment:
-        PATH: "{{ brew_prefix }}/bin:{{ brew_prefix }}/sbin:{{ ansible_facts['env']['PATH'] }}"
-        HOMEBREW_CASK_OPTS: "--appdir=~/Applications"
-        HOMEBREW_NO_BUILD_FROM_SOURCE: "1"
-        HOMEBREW_NO_ENV_HINTS: "1"
-        SUDO_ASKPASS: "{{ askpass_script }}"
+        - macos
+      when: ansible_facts['hostname'] in allowed_hosts
       block:
         - name: Zielverzeichnis für das Askpass-Skript sicherstellen
           ansible.builtin.file:
@@ -32,6 +33,17 @@
             dest: "{{ askpass_script }}"
             mode: "0755"
 
+    - name: Homebrew Update und Upgrade ausführen
+      tags:
+        - brew
+      when: ansible_facts['hostname'] in allowed_hosts
+      environment:
+        PATH: "{{ brew_prefix }}/bin:{{ brew_prefix }}/sbin:{{ ansible_facts['env']['PATH'] }}"
+        HOMEBREW_CASK_OPTS: "--appdir=/Applications"
+        HOMEBREW_NO_BUILD_FROM_SOURCE: "1"
+        HOMEBREW_NO_ENV_HINTS: "1"
+        SUDO_ASKPASS: "{{ askpass_script }}"
+      block:
         - name: Prüfen, ob Homebrew vorhanden ist
           ansible.builtin.stat:
             path: "{{ brew_bin }}"
@@ -100,10 +112,7 @@
     - name: Mac App Store (mas) Updates ausführen
       tags:
         - mas
-      when: ansible_facts['hostname'] in ["L00026E", "HIER-ZWEITEN-HOSTNAME-EINTRAGEN"]
-      vars:
-        brew_prefix: "{{ ansible_facts['user_dir'] }}/b"
-        mas_bin: "{{ brew_prefix }}/bin/mas"
+      when: ansible_facts['hostname'] in allowed_hosts
       environment:
         PATH: "{{ brew_prefix }}/bin:{{ brew_prefix }}/sbin:{{ ansible_facts['env']['PATH'] }}"
       block:
@@ -118,10 +127,13 @@
               - "{{ mas_bin }}"
               - "list"
           register: mas_list
+          when: mas_stat.stat.exists
+          changed_when: false
 
         - name: Installierte Pakete ausgeben
           ansible.builtin.debug:
             var: mas_list.stdout_lines
+          when: mas_stat.stat.exists
 
         - name: Veraltete Mac App Store Apps prüfen
           ansible.builtin.command:
@@ -157,3 +169,132 @@
           when:
             - mas_stat.stat.exists
             - mas_outdated_apps.stdout != ""
+
+    - name: Microsoft AutoUpdate (msupdate) Updates ausführen
+      tags:
+        - msupdate
+      when: ansible_facts['hostname'] in allowed_hosts
+      block:
+        - name: Prüfen, ob msupdate vorhanden ist
+          ansible.builtin.stat:
+            path: "{{ msupdate_bin }}"
+          register: msupdate_stat
+
+        - name: Veraltete Microsoft-Apps prüfen
+          ansible.builtin.command:
+            argv:
+              - "{{ msupdate_bin }}"
+              - "--list"
+          register: msupdate_outdated_apps
+          when: msupdate_stat.stat.exists
+          changed_when: false
+
+        - name: Ausstehende Microsoft-Updates anzeigen
+          ansible.builtin.debug:
+            var: msupdate_outdated_apps.stdout_lines
+          when:
+            - msupdate_stat.stat.exists
+            - "'No updates available' not in msupdate_outdated_apps.stdout"
+
+        - name: Ausstehende Microsoft-Updates installieren
+          ansible.builtin.command:
+            argv:
+              - "{{ msupdate_bin }}"
+              - "--install"
+              - "--wait"
+              - "60"
+          register: msupdate_upgrade_result
+          when:
+            - msupdate_stat.stat.exists
+            - "'No updates available' not in msupdate_outdated_apps.stdout"
+          changed_when: true
+          failed_when: false
+
+        - name: Ergebnis der aktualisierten Microsoft-Apps ausgeben
+          ansible.builtin.debug:
+            var: msupdate_upgrade_result.stdout_lines
+          when:
+            - msupdate_stat.stat.exists
+            - "'No updates available' not in msupdate_outdated_apps.stdout"
+
+    - name: Systemupdates für macOS (softwareupdate) ausführen
+      tags:
+        - macos
+      when: ansible_facts['hostname'] in allowed_hosts
+      environment:
+        SUDO_ASKPASS: "{{ askpass_script }}"
+      block:
+        - name: Nach verfügbaren macOS-Systemupdates suchen
+          ansible.builtin.command:
+            argv:
+              - "/usr/sbin/softwareupdate"
+              - "--list"
+          register: macos_outdated
+          changed_when: false
+
+        - name: Ausstehende macOS-Systemupdates anzeigen
+          ansible.builtin.debug:
+            var: macos_outdated.stdout_lines
+          when: "'No new software available.' not in macos_outdated.stderr and 'No new software available.' not in macos_outdated.stdout"
+
+        - name: Verfügbare macOS-Systemupdates installieren (ohne automatischen Neustart)
+          ansible.builtin.command:
+            argv:
+              - "/usr/bin/sudo"
+              - "-A"
+              - "/usr/sbin/softwareupdate"
+              - "--install"
+              - "--all"
+          register: macos_upgrade_result
+          when: "'No new software available.' not in macos_outdated.stderr and 'No new software available.' not in macos_outdated.stdout"
+          changed_when: true
+          failed_when: false
+
+        - name: Ergebnis der macOS-Systemupdates ausgeben
+          ansible.builtin.debug:
+            var: macos_upgrade_result.stdout_lines
+          when: "'No new software available.' not in macos_outdated.stderr and 'No new software available.' not in macos_outdated.stdout"
+
+        - name: Hinweis auf erforderlichen Neustart ausgeben
+          ansible.builtin.debug:
+            msg: "ACHTUNG: Ein macOS-Update erfordert einen Neustart (sudo shutdown -r now)."
+          when:
+            - macos_upgrade_result is defined
+            - macos_upgrade_result.changed | default(false)
+            - "'restart' in (macos_upgrade_result.stdout | lower) or 'restart' in (macos_upgrade_result.stderr | lower)"
+
+    - name: Homebrew Aufräumen (cleanup & autoremove) ausführen
+      tags:
+        - cleanup
+      when: ansible_facts['hostname'] in allowed_hosts
+      environment:
+        PATH: "{{ brew_prefix }}/bin:{{ brew_prefix }}/sbin:{{ ansible_facts['env']['PATH'] }}"
+        HOMEBREW_NO_ENV_HINTS: "1"
+      block:
+        - name: Nicht mehr benötigte Abhängigkeiten entfernen
+          ansible.builtin.command:
+            argv:
+              - "{{ brew_bin }}"
+              - "autoremove"
+          register: brew_autoremove_result
+          when: brew_stat.stat.exists
+          changed_when: brew_autoremove_result.stdout != ""
+
+        - name: Alte Download-Caches und veraltete Versionen bereinigen
+          ansible.builtin.command:
+            argv:
+              - "{{ brew_bin }}"
+              - "cleanup"
+              - "--prune=all"
+          register: brew_cleanup_result
+          when: brew_stat.stat.exists
+          changed_when: brew_cleanup_result.stdout != ""
+
+        - name: Ergebnis der Bereinigung ausgeben
+          ansible.builtin.debug:
+            msg:
+              - "Autoremove: {{ brew_autoremove_result.stdout_lines | default([]) }}"
+              - "Cleanup: {{ brew_cleanup_result.stdout_lines | default([]) }}"
+          when:
+            - brew_stat.stat.exists
+            - brew_autoremove_result.stdout != "" or brew_cleanup_result.stdout != ""
