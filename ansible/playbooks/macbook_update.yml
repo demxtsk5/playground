@@ -7,8 +7,8 @@
   vars:
     allowed_hosts:
       - "L00026E"
-      - "HIER-ZWEITEN-HOSTNAME-EINTRAGEN"
-    brew_prefix: "{{ ansible_facts['user_dir'] }}/b"
+      - "L00026C"
+    brew_prefix: "{{ ansible_facts['user_dir'] ~ ('/b' if ansible_facts['hostname'] == 'L00026E' else '/homebrew') }}"
     brew_bin: "{{ brew_prefix }}/bin/brew"
     mas_bin: "{{ brew_prefix }}/bin/mas"
     msupdate_bin: "/Library/Application Support/Microsoft/MAU2.0/Microsoft AutoUpdate.app/Contents/MacOS/msupdate"
@@ -81,11 +81,15 @@
               - "{{ brew_bin }}"
               - "upgrade"
               - "--formula"
+          environment:
+            HOMEBREW_NO_BUILD_FROM_SOURCE: "1"
+            HOMEBREW_NO_ENV_HINTS: "1"
           register: brew_upgrade_formula
           when:
             - brew_stat.stat.exists
             - brew_outdated_packages.stdout != ""
           changed_when: true
+          failed_when: false
 
         - name: Homebrew-Casks (GUI-Apps) aktualisieren
           ansible.builtin.command:
